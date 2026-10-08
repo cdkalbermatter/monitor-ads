@@ -1,0 +1,36 @@
+name: restablecer-caps-1000
+
+# Regla fija del cliente: todos los dias a las 20:00 hora Argentina (UTC-3) cada conjunto
+# de una campana COST CAP o BID CAP vuelve a $1.000/dia. Corre en la nube para que funcione
+# con la PC apagada. El cron de GitHub es en UTC: 20:00 AR = 23:00 UTC.
+
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch: {}
+
+concurrency:
+  group: caps-1000
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restablecer todas las caps a $1.000/dia
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          CAPS_LOG: caps_1000.log
+        run: python restablecer_caps_1000.py --aplicar
+      - name: Guardar el log de la corrida
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: caps-1000-log
+          path: caps_1000.log
+          if-no-files-found: ignore
